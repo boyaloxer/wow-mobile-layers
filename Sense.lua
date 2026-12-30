@@ -28,8 +28,22 @@ local function look(unit)
 	local was = L.layer
 	L.layer, votes = layer, nil
 	L.Log("layer", layer, was and "before " .. was or "")
+	L.Remember()
 	L.OnLayer(was)
 	L.Changed()
+end
+-- the layers of the last day, the newest first, for the page: { layer, name = the zone's, t = when we were last seen there }
+function L.Remember()
+	local list, _, name = L.app.charDB.past, L.Zone()
+	for i = #list, 1, -1 do if L.Same(list[i].layer, L.layer) and list[i].name == name or time() - list[i].t > 86400 then table.remove(list, i) end end
+	table.insert(list, 1, { layer = L.layer, name = name or "", t = time() })
+	while #list > 12 do table.remove(list) end
+end
+-- without the one we are on
+function L.Before()
+	local o = {}
+	for _, p in ipairs(L.app.charDB.past) do if not L.Same(p.layer, L.layer) then o[#o + 1] = p end end
+	return o
 end
 function L.LookAround()
 	for i = 1, 40 do look("nameplate" .. i) end

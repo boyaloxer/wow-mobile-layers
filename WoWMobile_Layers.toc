@@ -2,7 +2,7 @@
 ## Title: WoW Mobile: Layers
 ## Notes: Shows the layer you are on, asks other players to bring you to another, and helps them do the same.
 ## Author: boyaloxer
-## Version: 0.4
+## Version: 0.5
 ## X-License: GPL-2.0-only
 ## X-Copyright: (C) 2026 boyaloxer
 ## Dependencies: WoWMobile
