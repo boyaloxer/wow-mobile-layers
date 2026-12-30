@@ -50,14 +50,14 @@ function L.WhyNot()
 	if why then return WHY[why] end
 	if GetTime() - fought < REST then return "In a moment. You just fought." end
 	if not L.Zone() then return "There are no layers here." end
-	if L.SwapsLeft() == 0 then return ("You've swapped ten times here. The next one is in %d min."):format(L.MinutesToNext()) end
+	if L.SwapsLeft() == 0 then return ("You've layered ten times here. The next one is in %d min."):format(L.MinutesToNext()) end
 	if GetTime() - last < PAUSE then return "In a moment. You just asked." end
 end
 
 ---------------------------------------------------------------------------
 -- The request. L.ask: { stage = "who", "asking", "waiting", "invited" or "joined", zone, from = the layer we were on, queue, sent, told = { [name] = true } }
 ---------------------------------------------------------------------------
-local function say(text, good) L.note, L.noteGood = text, good end
+local function say(text, good) L.note, L.noteGood, L.noteAt = text, good, GetTime() end
 local function live()
 	local a = L.ask
 	if not a then return app:ClearLive() end
@@ -65,12 +65,21 @@ local function live()
 end
 local function stage(s)
 	L.ask.stage, L.ask.since = s, GetTime()
+	L.Log("now", s)
 	live() L.Changed()
 end
 local function unhush()
 	if hushed then hushed:RegisterEvent("WHO_LIST_UPDATE") hushed = nil end
 end
+-- how the requests went: "0: 12, 9: 3" is twelve sent and three the game refused with number 9
+local function results(a)
+	local o = {}
+	for r, n in pairs(a.results) do o[#o + 1] = r .. ": " .. n end
+	table.sort(o)
+	return #o > 0 and table.concat(o, ", ") or "none"
+end
 function L.EndAsk(text, good, open) -- open: an invite that still comes is welcome
+	if L.ask then L.Log("over:", text, "| asked", L.ask.sent, "| game's results", results(L.ask), "| can help", L.ask.hosts, "| same layer", L.ask.same) end
 	over, L.ask = { ask = L.ask, at = GetTime(), open = open }, nil
 	say(text, good)
 	live() L.Changed()
@@ -81,11 +90,15 @@ function L.StopSwap() unhush() L.ask = nil end
 function L.Ask()
 	if L.ask then return end
 	local why = L.WhyNot()
-	if why then say(why) return L.Changed() end
+	if why then
+		L.Log("pressed, but:", why)
+		return app:Alert({ title = "Not now", text = why }) -- the page says it already: without this the button seems dead
+	end
 	L.LookAround()
 	local zone, name = L.Zone()
 	last = GetTime()
-	L.ask = { zone = zone, name = name, from = L.layer, queue = {}, told = {}, sent = 0, hosts = 0, same = 0, tokens = BURST }
+	L.ask = { zone = zone, name = name, from = L.layer, queue = {}, told = {}, sent = 0, hosts = 0, same = 0, tokens = BURST, results = {} }
+	L.Log("pressed in", name, zone, "| layer", L.layer or "unknown")
 	say(nil)
 	-- the game's own window would open with the list
 	local f = rawget(_G, "FriendsFrame")
@@ -93,7 +106,7 @@ function L.Ask()
 	L.Try(C_FriendList.SetWhoToUi, true)
 	local origin = Enum.SocialWhoOrigin and Enum.SocialWhoOrigin.Social or 1
 	local ok = pcall(C_FriendList.SendWho, (rawget(_G, "WHO_TAG_ZONE") or "z-") .. '"' .. name .. '"', origin)
-	if not ok then unhush() return L.EndAsk("The game didn't let us look for players. Try again in a moment.") end
+	if not ok then L.Log("the game refused the search") unhush() return L.EndAsk("The game didn't let us look for players. Try again in a moment.") end
 	if L.unhush then L.unhush:Cancel() end
 	L.unhush = app:After(30, unhush) -- a late answer would open that window too
 	stage("who")
@@ -109,9 +122,11 @@ local function onWho()
 	local asked, now, me, guild = app.charDB.asked, time(), L.FullName("player"), L.Try(GetGuildInfo, "player")
 	for n, at in pairs(asked) do if now - at >= AGAIN then asked[n] = nil end end
 	local first, own, all = {}, {}, 0
-	for i = 1, C_FriendList.GetNumWhoResults() or 0 do
+	local rows, unread, else_ = L.Try(C_FriendList.GetNumWhoResults) or 0, 0, nil
+	for i = 1, rows do
 		local p = C_FriendList.GetWhoInfo(i)
 		local n = p and L.Read(p.fullName)
+		if not n then unread = unread + 1 elseif L.Read(p.area) ~= a.name then else_ = L.Read(p.area) or "a hidden place" end
 		if n and L.Read(p.area) == a.name and L.Base(n) ~= me then
 			all = all + 1
 			if not asked[L.Base(n)] then
@@ -122,6 +137,7 @@ local function onWho()
 	end
 	for _, n in ipairs(own) do first[#first + 1] = n end
 	while #first > MOST do first[#first] = nil end
+	L.Log("the search found", rows, "| unreadable", unread, "| here", all, "| not asked lately", #first, else_ and "| others in " .. else_ or "")
 	if #first == 0 then return L.EndAsk(all > 0 and "You've asked everyone here. Try again in a few minutes, or in a busier zone." or "Nobody else was found in this zone.") end
 	a.queue, a.all = first, #first
 	stage("asking")
@@ -130,7 +146,7 @@ end
 local function sendSome(a)
 	a.tokens = math.min(BURST, a.tokens + 1)
 	while a.tokens >= 1 and a.queue[1] do
-		if not app:SendRaw(L.PREFIX, L.Request(a.zone, a.from), "WHISPER", a.queue[1]) then break end
+		if not app:SendRaw(L.PREFIX, L.Request(a.zone, a.from), "WHISPER", a.queue[1], function(r) r = tostring(r) a.results[r] = (a.results[r] or 0) + 1 end) then break end
 		local n = L.Base(table.remove(a.queue, 1))
 		a.told[n], app.charDB.asked[n] = GetTime(), time()
 		a.sent, a.tokens = a.sent + 1, a.tokens - 1
@@ -169,6 +185,7 @@ end
 function L.OnAnswer(sender, mark, layer, zone)
 	local a = L.ask
 	if not a or not a.told[L.Base(sender)] or a.stage == "joined" then return end
+	L.Log("answer from", L.Base(sender), mark, layer or "", zone or "")
 	if mark == "same" or mark == "s" and L.Same(layer, a.from) then
 		a.same = a.same + 1
 	elseif mark == "h" and (not zone or zone == a.zone) then a.hosts = a.hosts + 1 end
@@ -178,6 +195,7 @@ end
 -- An invite. We only touch those of players we asked; the player answers all others, and accepts ours.
 local function onInvite(name, _, _, _, _, otherLayer)
 	name, otherLayer = L.Read(name), L.Read(otherLayer)
+	L.Log("an invite from", name or "a hidden name", "| other layer", otherLayer)
 	if name and not L.ask and over and over.ask and GetTime() - over.at < LATE and over.ask.told[L.Base(name)] and not L.Group() then
 		if not over.open then return decline() end -- moved already, or cancelled
 		L.ask = over.ask
@@ -186,7 +204,7 @@ local function onInvite(name, _, _, _, _, otherLayer)
 	if not a or not name or not a.told[L.Base(name)] or a.stage == "joined" then return end
 	if L.Unfit() or GetTime() - fought < REST or L.SwapsLeft() == 0 then
 		decline()
-		return L.EndAsk(L.SwapsLeft() == 0 and "You've used up your swaps here for now." or "An invite came at a bad moment. Ask again.")
+		return L.EndAsk(L.SwapsLeft() == 0 and "You've used up your layers here for now." or "An invite came at a bad moment. Ask again.")
 	end
 	if otherLayer == false then -- the game says the host is where we are
 		decline()
@@ -221,11 +239,12 @@ end
 function L.OnMoved()
 	local a = L.ask
 	L.lastMove = GetTime()
+	L.Log("the game moved us", L.Group() and "in a group" or "alone")
 	if L.Group() then countMove() end -- the game counts these, whoever asked
 	if not a then return end
 	if a.stage ~= "joined" then return L.EndAsk("The game moved you to another layer by itself.") end
 	L.EndAsk("You're on another layer.", true)
-	app:Notify({ title = "Layer swapped", text = app.charDB.leave and "You leave the group in a moment." or "Leave the group when you're ready." })
+	app:Notify({ title = "You're on another layer", text = app.charDB.leave and "You leave the group in a moment." or "Leave the group when you're ready." })
 	if app.charDB.leave then app:After(LEAVE_AFTER, function() if L.Group() then L.LeaveGroup() end end) end
 end
 -- Sense.lua believes another layer than before

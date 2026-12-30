@@ -1,19 +1,20 @@
 -- Copyright (C) 2026 boyaloxer
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Layers: the app itself, and what its other files share.
---   Wire.lua: every message that is spoken with other players' LayerSwap. Sense.lua: which layer you are on.
+--   Wire.lua: every message that is spoken with other players' LayerSwap. Sense.lua: which layer you are on. Log.lua: what happened.
 --   Swap.lua: asking for a swap. Host.lua: giving one. Screens.lua: what you see.
 local _, L = ...
 local AT = "Interface\\AddOns\\WoWMobile_Layers\\"
 
 L.app = WoWMobile:RegisterApp({
 	id = "layers", name = "Layers", icon = AT .. "icon", mark = AT .. "mark", marks = true, color = { .4, .455, .184 },
-	version = "0.2", author = "boyaloxer", tablet = true,
+	version = "0.3", author = "boyaloxer", tablet = true,
 	onInit = function(app)
 		local c = app.charDB
 		c.asked, c.moves = c.asked or {}, c.moves or {} -- who was asked and when; when a swap moved us, by zone
 		if c.leave == nil then c.leave = true end
 		L.standDown = L.Loaded("LayerSwap") -- it does all this itself: two answers to one request would be two invites
+		L.StartLog(app)
 		L.StartSense(app)
 		L.StartSwap(app)
 		L.StartHost(app)

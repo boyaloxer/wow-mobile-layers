@@ -1,14 +1,15 @@
 ## Interface: 16001
 ## Title: WoW Mobile: Layers
-## Notes: Shows the layer you are on, asks other players for a swap, and helps them with theirs.
+## Notes: Shows the layer you are on, asks other players to bring you to another, and helps them do the same.
 ## Author: boyaloxer
-## Version: 0.2
+## Version: 0.3
 ## X-License: GPL-2.0-only
 ## X-Copyright: (C) 2026 boyaloxer
 ## Dependencies: WoWMobile
 ## IconTexture: Interface\AddOns\WoWMobile_Layers\icon
 
 App.lua
+Log.lua
 Wire.lua
 Sense.lua
 Swap.lua

@@ -27,6 +27,7 @@ local function look(unit)
 	if count < (L.layer and 3 or t - moved < SURE and 2 or 1) then return end
 	local was = L.layer
 	L.layer, votes = layer, nil
+	L.Log("layer", layer, was and "before " .. was or "")
 	L.OnLayer(was)
 	L.Changed()
 end

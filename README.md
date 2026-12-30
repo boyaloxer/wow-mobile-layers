@@ -1,12 +1,13 @@
 # WoW Mobile: Layers
 
-See which layer you are on, and swap to another one. An app for [WoW Mobile](https://github.com/boyaloxer/wow-mobile), in World of Warcraft: Forever.
+See which layer you are on, and move to another one. An app for [WoW Mobile](https://github.com/boyaloxer/wow-mobile), in World of Warcraft: Forever.
 
-**Not tried with other players yet.** It passes its tests in a simulated game; the first real swap is still to come.
+**Not tried with other players yet.** It passes its tests in a simulated game; the first real move is still to come.
 
 - **Your layer.** Read from the creatures around you.
-- **Swap layer.** Asks players in your zone for an invite. Accept it, and the game moves you. Then you leave the group by yourself, if you like.
-- **Help others swap.** Off until you turn it on: then players here who ask get an invite from you.
+- **Layer.** Asks players in your zone for an invite. Accept it, and the game moves you. Then you leave the group by yourself, if you like.
+- **Help others layer.** Off until you turn it on: then players here who ask get an invite from you.
+- **Log.** What the app did and what the game answered. If something doesn't work, look there first. It stays on your computer.
 
 ## Install
 
@@ -16,14 +17,14 @@ See which layer you are on, and swap to another one. An app for [WoW Mobile](htt
 
 ## Works with LayerSwap
 
-Many players use the addon LayerSwap, by Adam5288. Layers sends and understands the same in-game messages, so you can swap with them. It isn't made or
+Many players use the addon LayerSwap, by Adam5288. Layers sends and understands the same in-game messages, so you can move to their layer and they to yours. It isn't made or
 approved by LayerSwap's author, and has none of its code, texts or art.
 
 A request says that the sender keeps LayerSwap's rules, and Layers does keep them: none in a fight, dead, on a flight path, in an instance, a queue or a group;
-at most ten swaps an hour in a zone; nobody asked twice within 15 minutes; out of the host's group after the swap. `tools/test.py` checks each one.
+at most ten moves an hour in a zone; nobody asked twice within 15 minutes; out of the host's group after the move. `tools/test.py` checks each one.
 
 What others get to see: a request holds your zone and your layer, and goes to players in your zone as a hidden whisper. Where exactly you stand is never sent.
-With "Help others swap" off, Layers answers nobody.
+With "Help others layer" off, Layers answers nobody.
 
 Are you LayerSwap's author, and is something here not right? Please [open an issue](https://github.com/boyaloxer/wow-mobile-layers/issues).
 

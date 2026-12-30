@@ -32,7 +32,7 @@ function L.HostRests()
 	local why = L.Unfit()
 	if why then return ({ combat = "Paused while you fight.", dead = "Paused while you're dead.", flight = "Paused on a flight path.", instance = "Paused in here.", queue = "Paused while you're in a queue." })[why] end
 	if L.Fought() < REST then return "Paused while you fight." end
-	if L.ask then return "Paused while you ask for a swap." end
+	if L.ask then return "Paused while you look for a layer." end
 	if GetTime() - L.lastMove < AFTER_MOVE then return "Starts again in a moment." end
 	if not L.Zone() then return "There are no layers here." end
 	if not L.layer then return "Waiting until your layer is known." end
@@ -73,6 +73,7 @@ function L.OnRequest(sender, q)
 	if invited[name] and t - invited[name] < AGAIN or sent[#sent] and t - sent[#sent] < GAP then return answer("s") end
 	sent[#sent + 1], invited[name] = t, t
 	local invite = C_PartyInfo and C_PartyInfo.InviteUnit or rawget(_G, "InviteUnit")
+	L.Log("invited", name, "who asked for a layer")
 	invite(sender)
 	answer("h")
 	L.Changed()

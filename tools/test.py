@@ -59,7 +59,7 @@ def shot(s, n):
     assert not cut, f"FAILED: cut off on {n}: {cut}"
     if OUT: s.shot(n, OUT)
 
-s = new(); check(s, "without a creature the layer isn't known", "SIM.find('Not known yet') and SIM.find('Swap layer')"); shot(s, "1-unknown")
+s = new(); check(s, "without a creature the layer isn't known", "SIM.find('Not known yet') and SIM.find('Layer')"); shot(s, "1-unknown")
 s.do("X.units.target='Player-1-000A' SIM.fire('PLAYER_TARGET_CHANGED') X.units.mouseover='Pet-0-9-0-77-1-1' SIM.fire('UPDATE_MOUSEOVER_UNIT')"); check(s, "players and pets say nothing about it", "L.layer==nil")
 s.do("issecretvalue=function(v) return v==X.units.nameplate1 end see(8,1)"); check(s, "nor does an id the game hides", "L.layer==nil"); s.do("issecretvalue=nil see(5123,1) SIM.go(.2)")
 check(s, "one creature is enough when nothing is going on", "L.layer=='5123-77' and SIM.find('5123') and SIM.find('Elwynn Forest')"); s.do("see(6000,2)"); check(s, "two of another layer don't change it", "L.layer=='5123-77'"); s.do("see(6000,3)"); check(s, "three do", "L.layer=='6000-77'")
@@ -70,7 +70,7 @@ check(s, "a name with a hyphen, and a realm behind it", "L.Base('Jean-Luc Picard
 s = new(open_=False); s.do("P.Phone.OpenApp('layers')"); check(s, "the page is filled in the moment it opens", "SIM.find('Not known yet')")
 
 # a whole swap
-s = new(); s.do("see(5123,1) folk(3) folk(2,nil,'Oak','Own') folk(1,'Westfall',nil,'Far') X.who[#X.who+1]={fullName='Jaina',area='Elwynn Forest'} SIM.go(1) SIM.press('Swap layer') SIM.go(.2)")
+s = new(); s.do("see(5123,1) folk(3) folk(2,nil,'Oak','Own') folk(1,'Westfall',nil,'Far') X.who[#X.who+1]={fullName='Jaina',area='Elwynn Forest'} SIM.go(1) SIM.press('Layer') SIM.go(.2)")
 check(s, "the button looks for players in this zone", "X.asks==1 and X.query=='z-\"Elwynn Forest\"' and L.ask.stage=='who' and SIM.find('Cancel')"); s.do("SIM.go(2.5)")
 check(s, "the game's own window stays shut, and works again after", "not X.popped and FriendsFrame:IsEventRegistered('WHO_LIST_UPDATE')")
 check(s, "everybody of the zone gets one request, in the words LayerSwap knows", "#whispers()==5 and whispers()[1][2]=='inv layer <LS 1429 not 5123-77 r3>' and whispers()[1][3]=='WHISPER'")
@@ -85,7 +85,7 @@ s.do("SIM.go(15) L.Ask() SIM.go(2)"); check(s, "nobody is asked twice within 15 
 
 # the promises
 def refused(what, set_, unset=""):
-    s = new(); s.do(f"see(5123,1) folk(3) SIM.go(1) {set_} L.Ask() SIM.go(3)"); check(s, "no request " + what, "X.asks==0 and #whispers()==0 and L.note~=nil")
+    s = new(); s.do(f"see(5123,1) folk(3) SIM.go(1) {set_} L.Ask() SIM.go(3)"); check(s, "no request " + what, "X.asks==0 and #whispers()==0 and SIM.find('Not now') and A.db.log[#A.db.log]:find('pressed, but:')")
 refused("in a fight", "SIM.combat=true"); refused("within 6 s after one", "SIM.fire('PLAYER_REGEN_ENABLED') SIM.go(3)"); refused("while dead", "X.dead=true"); refused("on a flight path", "X.taxi=true"); refused("in an instance", "X.inst=true")
 refused("in a queue", "X.listed=true"); refused("in a group", "SIM.group=true"); refused("where there are no layers", "X.map=13"); refused("after ten moves in an hour", "A.charDB.moves[1429]={} for i=1,10 do A.charDB.moves[1429][i]=time() end")
 s = new("X.loaded.LayerSwap=true "); s.do("see(5123,1) folk(3) A.charDB.host=true SIM.go(1) L.Ask() hear('inv layer <LS 1429 not 9-9 r3>','Bo Crow') SIM.go(3)"); check(s, "with LayerSwap on it stays off the network, and still shows the layer", "X.asks==0 and #whispers()==0 and #X.invites==0 and SIM.find('5123')"); shot(s, "5-layerswap")
@@ -99,6 +99,15 @@ s = new(); s.do("see(5123,1) folk(2) SIM.go(1) L.Ask() SIM.go(3) SIM.press('Canc
 s = new(); s.do("see(5123,1) folk(2) SIM.go(1) L.Ask() SIM.go(3) join('Friend')  SIM.go(20) SIM.fire('SHARD_TRANSFER') SIM.go(5)"); check(s, "a friend's group is never left", "L.ask==nil and X.left==0")
 s = new(); s.do("A.charDB.leave=false see(5123,1) folk(2) SIM.go(1) L.Ask() SIM.go(3) invite('Ana Bell1',true) join('Ana Bell1') see(6000,3) SIM.go(6)"); check(s, "the creatures alone can tell of the move, and staying in the group is a choice", "L.ask==nil and L.noteGood and L.SwapsLeft()==9 and X.left==0")
 s = new(); s.do("X.deaf=true see(5123,1) SIM.go(1) L.Ask() SIM.go(7)"); check(s, "the game doesn't answer", "L.ask==nil and L.note:find('answer')"); s.do("SIM.go(30)"); check(s, "its window works again", "FriendsFrame:IsEventRegistered('WHO_LIST_UPDATE')")
+
+# the log
+s = new(); s.do("see(5123,1) folk(3) folk(1,'Westfall',nil,'Far') X.who[#X.who+1]={} SIM.go(1) local f=C_ChatInfo.SendAddonMessage C_ChatInfo.SendAddonMessage=function(...) f(...) return select(4,...)=='Ana Bell2' and 9 or 0 end L.Ask() SIM.go(3) hear('heard Jaina|6000-77|1429|h','Ana Bell1') SIM.go(12) all=table.concat(A.db.log,'\\n')")
+check(s, "the log tells the whole story", "all:find('started: Layers 0.3',1,true) and all:find('pressed in Elwynn Forest 1429 | layer 5123-77',1,true) and all:find('the search found 5 | unreadable 1 | here 3 | not asked lately 3 | others in Westfall',1,true) and all:find('answer from Ana Bell1 h 6000-77 1429',1,true) and all:find(\"asked 3 | game's results 0: 2, 9: 1 | can help 1\",1,true)")
+s.do("SIM.press('Log') SIM.go(1)"); check(s, "and has a page", "SIM.find(\"What Layers did, newest first. It's kept on this computer, and saved when you type /reload or log out.\")"); shot(s, "7-log")
+s.do("for i=1,5 do L.Log('again') end for i=1,400 do L.Log('line',i) end"); check(s, "it doesn't grow without end", "#A.db.log==300"); s.do("for i=1,5 do L.Log('again') end"); check(s, "and counts what repeats", "A.db.log[300]:find('again %(x5%)$')")
+s.do("SIM.fire('ADDON_ACTION_BLOCKED','WoWMobile_Layers','SendWho()')"); check(s, "what the game blocks is in it", "A.db.log[300]:find('blocked WoWMobile_Layers SendWho',1,true)")
+s = new("X.loaded.LayerSwap=true "); s.do("SIM.press('Layer') SIM.go(.5)"); check(s, "a press with LayerSwap on is answered in plain sight", "SIM.find('Not now')"); shot(s, "8-notnow")
+s = new(); check(s, "nothing on the page says swap", "(function() for _,f in ipairs(SIM.all) do if f:IsVisible() then for _,r in ipairs(f.regions) do if r.kind=='FontString' and r.text and r.text:gsub('LayerSwap',''):lower():find('swap') then return false end end end end return true end)()")
 
 # hosting
 ASK = "hear('inv layer <LS 1429 not 6000-77 r3 45.2,61.0>','%s') "
