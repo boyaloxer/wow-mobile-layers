@@ -2,7 +2,7 @@
 ## Title: WoW Mobile: Layers
 ## Notes: Shows the layer you are on, asks other players for a swap, and helps them with theirs.
 ## Author: boyaloxer
-## Version: 0.1
+## Version: 0.2
 ## X-License: GPL-2.0-only
 ## X-Copyright: (C) 2026 boyaloxer
 ## Dependencies: WoWMobile

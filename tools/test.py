@@ -66,6 +66,9 @@ check(s, "one creature is enough when nothing is going on", "L.layer=='5123-77' 
 s.do("see(5123,3) X.map=40"); check(s, "a mine belongs to its zone", "L.Zone()==1429"); s.do("X.map=1429")
 s.do("SIM.fire('ZONE_CHANGED_NEW_AREA') see(7000,1) SIM.go(2)"); check(s, "right after a move creatures aren't believed", "L.layer==nil"); s.do("X.units={} SIM.go(1.5) see(7000,1)"); check(s, "nor is a single one soon after", "L.layer==nil"); s.do("see(7000,2)"); check(s, "two are", "L.layer=='7000-77'")
 
+check(s, "a name with a hyphen, and a realm behind it", "L.Base('Jean-Luc Picard-Realm7')=='Jean-Luc Picard' and L.Base('Ana-Bell')=='Ana Bell' and L.Base('Ana Bell-Realm7')=='Ana Bell'")
+s = new(open_=False); s.do("P.Phone.OpenApp('layers')"); check(s, "the page is filled in the moment it opens", "SIM.find('Not known yet')")
+
 # a whole swap
 s = new(); s.do("see(5123,1) folk(3) folk(2,nil,'Oak','Own') folk(1,'Westfall',nil,'Far') X.who[#X.who+1]={fullName='Jaina',area='Elwynn Forest'} SIM.go(1) SIM.press('Swap layer') SIM.go(.2)")
 check(s, "the button looks for players in this zone", "X.asks==1 and X.query=='z-\"Elwynn Forest\"' and L.ask.stage=='who' and SIM.find('Cancel')"); s.do("SIM.go(2.5)")

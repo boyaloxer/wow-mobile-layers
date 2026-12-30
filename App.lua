@@ -8,7 +8,7 @@ local AT = "Interface\\AddOns\\WoWMobile_Layers\\"
 
 L.app = WoWMobile:RegisterApp({
 	id = "layers", name = "Layers", icon = AT .. "icon", mark = AT .. "mark", marks = true, color = { .4, .455, .184 },
-	version = "0.1", author = "boyaloxer", tablet = true,
+	version = "0.2", author = "boyaloxer", tablet = true,
 	onInit = function(app)
 		local c = app.charDB
 		c.asked, c.moves = c.asked or {}, c.moves or {} -- who was asked and when; when a swap moved us, by zone
@@ -38,8 +38,15 @@ function L.Try(f, ...)
 	local ok, v = pcall(f, ...)
 	if ok then return L.Read(v) end
 end
--- A name without its realm: the same player is written both ways
-function L.Base(name) return (name:gsub("%-.*$", "")) end
+-- Players have two names, and the game writes them as "Ana Bell", "Ana-Bell" and "Ana Bell-TheirRealm7". -> "Ana Bell"
+function L.Base(name)
+	local both = name:match("^(%S+ %S+)%-.+$")
+	if both or name:find(" ", 1, true) then return both or name end
+	local base, tail = name:match("^(.+)%-([^%-]+)$")
+	if not base then return name end
+	if tail:find("%d") then return L.Base(base) end -- a realm
+	return base .. " " .. tail
+end
 function L.FullName(unit)
 	local first, last = UnitName(unit)
 	first, last = L.Read(first), L.Read(last)

@@ -40,8 +40,8 @@ app:AddScreen("main", {
 		local host = group:Row({ title = "Help others swap", sub = " ", toggle = { get = function() return app.charDB.host end, set = function(on) L.SetHost(on) end } })
 		scroll:Paragraph("Works with players who use LayerSwap. Not made by its author.")
 
-		function L.Redraw()
-			if not body:IsVisible() then return end
+		function L.Redraw(opening) -- opening: the page isn't on the screen yet
+			if not opening and not body:IsVisible() then return end
 			local zone, name = L.Zone()
 			big:SetText(L.layer and L.Server(L.layer) or "Not known yet")
 			where:SetText(L.layer and (name or "") or zone and "Look at any creature to find out." or "There are no layers here.")
@@ -53,5 +53,5 @@ app:AddScreen("main", {
 			scroll:Layout()
 		end
 	end,
-	onShow = function() L.LookAround() L.Redraw() end,
+	onShow = function() L.LookAround() L.Redraw(true) end,
 })
