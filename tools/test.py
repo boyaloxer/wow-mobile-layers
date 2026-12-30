@@ -34,8 +34,9 @@ C_PartyInfo={LeaveParty=function() X.left=X.left+1 X.party={} SIM.group=false SI
 function DeclineGroup() X.declined=X.declined+1 end function StaticPopup_Hide(w) X.hid=w end
 Enum.SocialWhoOrigin={Social=1}
 FriendsFrame=CreateFrame('Frame','FriendsFrame',UIParent) FriendsFrame:Hide() FriendsFrame:RegisterEvent('WHO_LIST_UPDATE') FriendsFrame:SetScript('OnEvent',function() X.popped=true end)
+LFGWhoListFrame=CreateFrame('Frame','LFGWhoListFrame',UIParent) LFGWhoListFrame:Hide() LFGWhoListFrame:RegisterEvent('WHO_LIST_UPDATE') LFGWhoListFrame:SetScript('OnEvent',function(self) X.popped=true self:Show() end) LFGWhoListFrame.IsEventRegistered=function(_,e) return SIM.events[e] and SIM.events[e][LFGWhoListFrame] and true or false end
 function FriendsFrame:IsEventRegistered(e) return SIM.events[e] and SIM.events[e][self] and true or false end
-C_FriendList={SetWhoToUi=function() end,SendWho=function(q) X.asks=X.asks+1 X.query=q if not X.deaf then C_Timer.After(.5,function() SIM.fire('WHO_LIST_UPDATE') end) end end,GetNumWhoResults=function() return #X.who end,GetWhoInfo=function(i) return X.who[i] end}
+C_FriendList={SetWhoToUi=function(on) X.toui=on end,SendWho=function(q) X.asks=X.asks+1 X.query=q if not X.deaf then C_Timer.After(.5,function() SIM.fire('WHO_LIST_UPDATE') end) end end,GetNumWhoResults=function() return #X.who end,GetWhoInfo=function(i) return X.who[i] end}
 function ChatFrame_AddMessageEventFilter(e,f) X.filter=f end ERR_CHAT_PLAYER_NOT_FOUND_S="No player named '%s' is currently playing."
 function folk(n,zone,guild,from) for i=1,n do X.who[#X.who+1]={fullName=(from or 'Ana')..' Bell'..i,area=zone or 'Elwynn Forest',fullGuildName=guild or ''} end end
 function see(server,n) for i=1,n or 1 do X.units['nameplate'..i]='Creature-0-'..server..'-0-77-448-00'..server..i SIM.fire('NAME_PLATE_UNIT_ADDED','nameplate'..i) end end
@@ -72,7 +73,8 @@ s = new(open_=False); s.do("P.Phone.OpenApp('layers')"); check(s, "the page is f
 # a whole swap
 s = new(); s.do("see(5123,1) folk(3) folk(2,nil,'Oak','Own') folk(1,'Westfall',nil,'Far') X.who[#X.who+1]={fullName='Jaina',area='Elwynn Forest'} SIM.go(1) SIM.press('Layer') SIM.go(.2)")
 check(s, "the button looks for players in this zone", "X.asks==1 and X.query=='z-\"Elwynn Forest\"' and L.ask.stage=='who' and SIM.find('Cancel')"); s.do("SIM.go(2.5)")
-check(s, "the game's own window stays shut, and works again after", "not X.popped and FriendsFrame:IsEventRegistered('WHO_LIST_UPDATE')")
+check(s, "the game's own window stays shut, and works again after", "not X.popped and not LFGWhoListFrame:IsVisible() and FriendsFrame:IsEventRegistered('WHO_LIST_UPDATE') and LFGWhoListFrame:IsEventRegistered('WHO_LIST_UPDATE') and X.toui==false")
+z = new(); z.do("LFGWhoListFrame:Show() see(5123,1) folk(3) SIM.go(1) L.Ask() SIM.go(2)"); check(z, "a list the player has open stays open and up to date", "X.popped and LFGWhoListFrame:IsVisible() and X.toui==true and L.ask.stage=='waiting'")
 check(s, "everybody of the zone gets one request, in the words LayerSwap knows", "#whispers()==5 and whispers()[1][2]=='inv layer <LS 1429 not 5123-77 r3>' and whispers()[1][3]=='WHISPER'")
 check(s, "your guild comes last, and you aren't asked yourself", "whispers()[4][4]:find('^Own') and whispers()[5][4]:find('^Own') and L.ask.stage=='waiting'"); shot(s, "2-waiting")
 check(s, "the game's complaint about somebody who left isn't shown", "X.filter(nil,nil,\"No player named 'Ana Bell1' is currently playing.\")==true and X.filter(nil,nil,\"No player named 'Zed' is currently playing.\")==false")
@@ -102,11 +104,12 @@ s = new(); s.do("X.deaf=true see(5123,1) SIM.go(1) L.Ask() SIM.go(7)"); check(s,
 
 # the log
 s = new(); s.do("see(5123,1) folk(3) folk(1,'Westfall',nil,'Far') X.who[#X.who+1]={} SIM.go(1) local f=C_ChatInfo.SendAddonMessage C_ChatInfo.SendAddonMessage=function(...) f(...) return select(4,...)=='Ana Bell2' and 9 or 0 end L.Ask() SIM.go(3) hear('heard Jaina|6000-77|1429|h','Ana Bell1') SIM.go(12) all=table.concat(A.db.log,'\\n')")
-check(s, "the log tells the whole story", "all:find('started: Layers 0.3',1,true) and all:find('pressed in Elwynn Forest 1429 | layer 5123-77',1,true) and all:find('the search found 5 | unreadable 1 | here 3 | not asked lately 3 | others in Westfall',1,true) and all:find('answer from Ana Bell1 h 6000-77 1429',1,true) and all:find(\"asked 3 | game's results 0: 2, 9: 1 | can help 1\",1,true)")
+check(s, "the log tells the whole story", "all:find('started: Layers 0.4',1,true) and all:find('pressed in Elwynn Forest 1429 | layer 5123-77',1,true) and all:find('the search found 5 | unreadable 1 | here 3 | not asked lately 3 | others in Westfall',1,true) and all:find('answer from Ana Bell1 h 6000-77 1429',1,true) and all:find(\"asked 3 | game's results 0: 2, 9: 1 | can help 1\",1,true)")
 s.do("SIM.press('Log') SIM.go(1)"); check(s, "and has a page", "SIM.find(\"What Layers did, newest first. It's kept on this computer, and saved when you type /reload or log out.\")"); shot(s, "7-log")
 s.do("for i=1,5 do L.Log('again') end for i=1,400 do L.Log('line',i) end"); check(s, "it doesn't grow without end", "#A.db.log==300"); s.do("for i=1,5 do L.Log('again') end"); check(s, "and counts what repeats", "A.db.log[300]:find('again %(x5%)$')")
 s.do("SIM.fire('ADDON_ACTION_BLOCKED','WoWMobile_Layers','SendWho()')"); check(s, "what the game blocks is in it", "A.db.log[300]:find('blocked WoWMobile_Layers SendWho',1,true)")
-s = new("X.loaded.LayerSwap=true "); s.do("SIM.press('Layer') SIM.go(.5)"); check(s, "a press with LayerSwap on is answered in plain sight", "SIM.find('Not now')"); shot(s, "8-notnow")
+s = new("X.loaded.LayerSwap=true "); check(s, "with LayerSwap on the page says to use that one, and has no button", "SIM.find('Use LayerSwap') and SIM.find(L.USE_THAT) and not SIM.find('Layer') and not SIM.find('Help others layer') and SIM.find('Log')"); shot(s, "8-uselayerswap")
+s = new(); check(s, "without it that notice isn't there", "not SIM.find('Use LayerSwap') and SIM.find('Layer')")
 s = new(); check(s, "nothing on the page says swap", "(function() for _,f in ipairs(SIM.all) do if f:IsVisible() then for _,r in ipairs(f.regions) do if r.kind=='FontString' and r.text and r.text:gsub('LayerSwap',''):lower():find('swap') then return false end end end end return true end)()")
 
 # hosting

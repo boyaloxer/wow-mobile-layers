@@ -8,7 +8,7 @@ local AT = "Interface\\AddOns\\WoWMobile_Layers\\"
 
 L.app = WoWMobile:RegisterApp({
 	id = "layers", name = "Layers", icon = AT .. "icon", mark = AT .. "mark", marks = true, color = { .4, .455, .184 },
-	version = "0.3", author = "boyaloxer", tablet = true,
+	version = "0.4", author = "boyaloxer", tablet = true,
 	onInit = function(app)
 		local c = app.charDB
 		c.asked, c.moves = c.asked or {}, c.moves or {} -- who was asked and when; when a swap moved us, by zone

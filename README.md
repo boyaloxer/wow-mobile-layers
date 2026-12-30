@@ -2,7 +2,7 @@
 
 See which layer you are on, and move to another one. An app for [WoW Mobile](https://github.com/boyaloxer/wow-mobile), in World of Warcraft: Forever.
 
-**Not tried with other players yet.** It passes its tests in a simulated game; the first real move is still to come.
+**New.** Moving to another layer has worked in the real game. Helping others hasn't been tried yet.
 
 - **Your layer.** Read from the creatures around you.
 - **Layer.** Asks players in your zone for an invite. Accept it, and the game moves you. Then you leave the group by yourself, if you like.
@@ -13,7 +13,7 @@ See which layer you are on, and move to another one. An app for [WoW Mobile](htt
 
 1. Install [WoW Mobile](https://github.com/boyaloxer/wow-mobile).
 2. Press **Code**, then **Download ZIP**. Put the folder from it in `World of Warcraft/_forever_/Interface/AddOns` and rename it to `WoWMobile_Layers`.
-3. Restart the game. If you have LayerSwap, turn it off in the game's addon list: while it is on, Layers only shows your layer.
+3. Restart the game. If you have LayerSwap, turn it off in the game's addon list: while it is on, Layers shows your layer and tells you to use LayerSwap for the rest.
 
 ## Works with LayerSwap
 

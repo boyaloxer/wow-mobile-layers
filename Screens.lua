@@ -30,6 +30,16 @@ app:AddScreen("main", {
 		local where = UI.Text(card, "", { size = 13, color = "sub", width = wide - 32 })
 		where:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -92)
 
+		-- with LayerSwap on there is nothing to press here: this stands in the button's place
+		local notice = scroll:Add(CreateFrame("Frame", nil, scroll.body), 16)
+		notice:SetSize(wide, 146)
+		UI.Box(notice, 20, "surface")
+		local title = UI.Text(notice, "Use LayerSwap", { size = 20, weight = "bold", width = wide - 32 })
+		title:SetPoint("TOPLEFT", notice, "TOPLEFT", 16, -16)
+		local why = UI.Text(notice, L.USE_THAT, { size = 14, width = wide - 32, lines = 5 })
+		why:SetPoint("TOPLEFT", notice, "TOPLEFT", 16, -46)
+		notice:SetHeight(46 + why:GetStringHeight() + 18)
+
 		local button = scroll:Add(UI.Button(scroll.body, { text = "Layer", onClick = function()
 			if L.ask then L.CancelAsk() else L.Ask() end
 		end }), 16)
@@ -37,7 +47,7 @@ app:AddScreen("main", {
 
 		local group = scroll:Add(UI.Group(scroll.body), 20)
 		local left = group:Row({ title = "Layers left this hour", value = "10" })
-		group:Row({ title = "Leave the group afterwards", toggle = { get = function() return app.charDB.leave end, set = function(on) app.charDB.leave = on end } })
+		local leave = group:Row({ title = "Leave the group afterwards", toggle = { get = function() return app.charDB.leave end, set = function(on) app.charDB.leave = on end } })
 		local host = group:Row({ title = "Help others layer", sub = " ", toggle = { get = function() return app.charDB.host end, set = function(on) L.SetHost(on) end } })
 		group:Row({ title = "Log", chevron = true, onClick = function() app:Open("log") end })
 		scroll:Paragraph("Works with players who use LayerSwap. Not made by its author.")
@@ -48,10 +58,14 @@ app:AddScreen("main", {
 			big:SetText(L.layer and L.Server(L.layer) or "Not known yet")
 			where:SetText(L.layer and (name or "") or zone and "Look at any creature to find out." or "There are no layers here.")
 			button:SetText(L.ask and (L.ask.stage == "joined" and "Moving" or "Cancel") or "Layer")
+			local off = L.standDown
+			notice:SetShown(off) button:SetShown(not off) status:SetShown(not off)
+			left:SetShown(not off) leave:SetShown(not off) host:SetShown(not off)
+			group:Layout()
 			status:SetText((doing()))
 			UI.Paint(status, "SetTextColor", not L.ask and L.noteGood and L.note and "good" or "sub")
 			left:Set({ value = tostring(L.SwapsLeft()) })
-			host:Set({ sub = L.standDown and "LayerSwap does this now." or app.charDB.host and (L.HostRests() or "On. Players here can join you.") or "Off. Invites players who ask." })
+			host:Set({ sub = app.charDB.host and (L.HostRests() or "On. Players here can join you.") or "Off. Invites players who ask." })
 			scroll:Layout()
 		end
 	end,

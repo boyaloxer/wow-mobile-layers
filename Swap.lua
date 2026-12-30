@@ -15,7 +15,7 @@ local BURST, MOST, AGAIN, PAUSE = 8, 49, 900, 10
 local HOUR, CAP = 3600, 10
 local REST, SAME_MAX = 6, 3
 local MOVE_WAIT, LEAVE_AFTER = 15, 3.5
-local fought, last, hushed, over = -100, -100, nil, nil -- over: the last request, for invites that come after it
+local fought, last, hushed, over = -100, -100, {}, nil -- over: the last request, for invites that come after it
 L.lastMove = -100
 
 ---------------------------------------------------------------------------
@@ -39,13 +39,14 @@ local function countMove()
 	app.charDB.moves[zone] = list
 end
 
+L.USE_THAT = "Your addon LayerSwap is turned on, so use that one to change layers. To use this app instead, turn LayerSwap off in the game's addon list and reload."
 local WHY = {
 	combat = "Not while you're fighting.", dead = "Not while you're dead.", flight = "Not on a flight path.",
 	instance = "There are no layers in here.", queue = "Not while you're in a queue or listed in the group finder.", group = "Leave your group first.",
 }
 -- -> nil, or why there is no swap now, in words for the player
 function L.WhyNot()
-	if L.standDown then return "The addon LayerSwap is on and does this already. To use Layers, turn it off in the game's addon list and reload." end
+	if L.standDown then return L.USE_THAT end
 	local why = L.Unfit() or L.Group() and "group"
 	if why then return WHY[why] end
 	if GetTime() - fought < REST then return "In a moment. You just fought." end
@@ -68,8 +69,26 @@ local function stage(s)
 	L.Log("now", s)
 	live() L.Changed()
 end
+-- The game's own player lists open by themselves when a search comes back. While ours runs they don't hear of it; one that is open stays as it is.
+local LISTS = { "LFGWhoListFrame", "FriendsFrame" }
+local function hush()
+	for _, name in ipairs(LISTS) do
+		local f = rawget(_G, name)
+		if f and not hushed[f] and f:IsEventRegistered("WHO_LIST_UPDATE") and not f:IsVisible() then
+			hushed[f] = true
+			f:UnregisterEvent("WHO_LIST_UPDATE")
+		end
+	end
+end
 local function unhush()
-	if hushed then hushed:RegisterEvent("WHO_LIST_UPDATE") hushed = nil end
+	if not next(hushed) then return end
+	for f in pairs(hushed) do f:RegisterEvent("WHO_LIST_UPDATE") end
+	hushed = {}
+	for _, name in ipairs(LISTS) do
+		local f = rawget(_G, name)
+		if f and f:IsVisible() then return end -- the player is looking at it: it still needs its results
+	end
+	L.Try(C_FriendList.SetWhoToUi, false) -- a /who of the player's goes to the chat again
 end
 -- how the requests went: "0: 12, 9: 3" is twelve sent and three the game refused with number 9
 local function results(a)
@@ -100,9 +119,7 @@ function L.Ask()
 	L.ask = { zone = zone, name = name, from = L.layer, queue = {}, told = {}, sent = 0, hosts = 0, same = 0, tokens = BURST, results = {} }
 	L.Log("pressed in", name, zone, "| layer", L.layer or "unknown")
 	say(nil)
-	-- the game's own window would open with the list
-	local f = rawget(_G, "FriendsFrame")
-	if f and not hushed and f:IsEventRegistered("WHO_LIST_UPDATE") and not f:IsVisible() then hushed = f f:UnregisterEvent("WHO_LIST_UPDATE") end
+	hush()
 	L.Try(C_FriendList.SetWhoToUi, true)
 	local origin = Enum.SocialWhoOrigin and Enum.SocialWhoOrigin.Social or 1
 	local ok = pcall(C_FriendList.SendWho, (rawget(_G, "WHO_TAG_ZONE") or "z-") .. '"' .. name .. '"', origin)
