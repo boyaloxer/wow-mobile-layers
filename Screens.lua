@@ -63,7 +63,7 @@ app:AddScreen("main", {
 		local status = scroll:Paragraph(" ")
 
 		local group = scroll:Add(UI.Group(scroll.body), 20)
-		local leave = group:Row({ glyph = "person", title = "Leave the group afterwards", toggle = { get = function() return app.charDB.leave end, set = function(on) app.charDB.leave = on end } })
+		local leave = group:Row({ glyph = "person", title = "Leave the group after", toggle = { get = function() return app.charDB.leave end, set = function(on) app.charDB.leave = on end } })
 		local host = group:Row({ glyph = "share", title = "Help others layer", sub = " ", toggle = { get = function() return app.charDB.host end, set = function(on) L.SetHost(on) end } })
 		local head = scroll:Heading("Recent layers")
 		local past, rows = scroll:Add(UI.Group(scroll.body), 8), {}
