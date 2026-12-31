@@ -28,7 +28,9 @@ app:AddScreen("main", {
 	build = function(body)
 		local scroll = UI.Scroll(body)
 		local wide = body:GetWidth() - 32
-		local card = scroll:Add(CreateFrame("Frame", nil, scroll.body), 10)
+		-- with LayerSwap on there is nothing to press here: that comes before anything else
+		local notice = scroll:Add(UI.Warning(scroll.body, wide, { title = "Layers is paused", text = L.USE_THAT, button = "Turn LayerSwap off and reload", onClick = L.TurnOff }), 10)
+		local card = scroll:Add(CreateFrame("Frame", nil, scroll.body), 14)
 		card:SetSize(wide, 172)
 		UI.Box(card, 20, "surface")
 		UI.Tile(card, 60, app):SetPoint("TOPLEFT", card, "TOPLEFT", 16, -18)
@@ -44,16 +46,6 @@ app:AddScreen("main", {
 		count:SetPoint("RIGHT", card, "TOPRIGHT", -16, -120)
 		local meter = UI.Meter(card, wide - 32, 10)
 		meter:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -138)
-
-		-- with LayerSwap on there is nothing to press here: this stands in the button's place
-		local notice = scroll:Add(CreateFrame("Frame", nil, scroll.body), 16)
-		notice:SetSize(wide, 146)
-		UI.Box(notice, 20, "surface")
-		local title = UI.Text(notice, "Use LayerSwap", { size = 20, weight = "bold", width = wide - 32 })
-		title:SetPoint("TOPLEFT", notice, "TOPLEFT", 16, -16)
-		local why = UI.Text(notice, L.USE_THAT, { size = 14, width = wide - 32, lines = 5 })
-		why:SetPoint("TOPLEFT", notice, "TOPLEFT", 16, -46)
-		notice:SetHeight(46 + why:GetStringHeight() + 18)
 
 		-- how far the request is, instead of the plain words
 		local way = scroll:Add(CreateFrame("Frame", nil, scroll.body), 12)

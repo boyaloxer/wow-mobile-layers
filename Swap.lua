@@ -39,7 +39,13 @@ local function countMove()
 	app.charDB.moves[zone] = list
 end
 
-L.USE_THAT = "Your addon LayerSwap is turned on, so use that one to change layers. To use this app instead, turn LayerSwap off in the game's addon list and reload."
+L.USE_THAT = "Your other layer addon, LayerSwap, is on. With both working, players would be asked twice, so this app does nothing until LayerSwap is off."
+function L.TurnOff()
+	if InCombatLockdown() then return app:Alert({ title = "You're in a fight", text = "Press it again when it's over." }) end
+	local off = C_AddOns and C_AddOns.DisableAddOn or rawget(_G, "DisableAddOn")
+	if off then off("LayerSwap") end
+	if C_UI and C_UI.Reload then C_UI.Reload() else ReloadUI() end
+end
 local WHY = {
 	combat = "Not while you're fighting.", dead = "Not while you're dead.", flight = "Not on a flight path.",
 	instance = "There are no layers in here.", queue = "Not while you're in a queue or listed in the group finder.", group = "Leave your group first.",
