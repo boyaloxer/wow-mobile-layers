@@ -15,16 +15,6 @@ local function doing()
 	return "You're in the group. The game moves you in a moment."
 end
 
--- Each layer has a color of its own, always the same one: numbers are hard to tell apart, colors aren't
-function L.Color(layer)
-	local n = tonumber(L.Server(layer) or "")
-	if not n then return "faint" end
-	local light = UI.Color("bg") > .5
-	local h, top, low = n * .381966 % 1 * 6, light and .55 or 1, light and .1 or .42
-	local up = low + (top - low) * (h % 2 < 1 and h % 1 or 1 - h % 1)
-	local k = math.floor(h)
-	return ({ [0] = { top, up, low }, { up, top, low }, { low, top, up }, { low, up, top }, { up, low, top }, { top, low, up } })[k]
-end
 local function ago(t)
 	local m = math.floor((time() - t) / 60)
 	return m < 1 and "now" or m < 60 and m .. " min ago" or m < 1440 and math.floor(m / 60) .. " h ago" or date("%b %d", t):gsub(" 0", " ")
@@ -41,8 +31,7 @@ app:AddScreen("main", {
 		local card = scroll:Add(CreateFrame("Frame", nil, scroll.body), 10)
 		card:SetSize(wide, 172)
 		UI.Box(card, 20, "surface")
-		local tile = UI.Tile(card, 60, "layers")
-		tile:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -18)
+		UI.Tile(card, 60, app):SetPoint("TOPLEFT", card, "TOPLEFT", 16, -18)
 		local top = UI.Text(card, "Your layer", { size = 13, weight = "medium", color = "sub" })
 		top:SetPoint("LEFT", card, "TOPLEFT", 92, -25)
 		local big = UI.Text(card, "", { size = 28, weight = "bold", width = wide - 108 })
@@ -86,14 +75,13 @@ app:AddScreen("main", {
 		local host = group:Row({ glyph = "share", title = "Help others layer", sub = " ", toggle = { get = function() return app.charDB.host end, set = function(on) L.SetHost(on) end } })
 		local head = scroll:Heading("Recent layers")
 		local past, rows = scroll:Add(UI.Group(scroll.body), 8), {}
-		for i = 1, RECENT do rows[i] = past:Row({ glyph = "layers", title = " ", sub = " ", value = " " }) end
+		for i = 1, RECENT do rows[i] = past:Row({ glyph = app, title = " ", sub = " ", value = " " }) end
 		scroll:Note("Works with players who use LayerSwap.\nNot made by its author.")
 
 		function L.Redraw(opening) -- opening: the page isn't on the screen yet
 			if not opening and not body:IsVisible() then return end
 			local zone, name = L.Zone()
 			big:SetText(L.layer and L.Server(L.layer) or "Not known yet")
-			UI.Paint(tile.glyph, "SetVertexColor", L.Color(L.layer))
 			where:SetText(L.layer and (name or "") or zone and "Look at any creature to find out." or "There are no layers here.")
 			stop:SetText(L.ask and L.ask.stage == "joined" and "Moving" or "Cancel")
 			local off = L.standDown
@@ -119,7 +107,6 @@ app:AddScreen("main", {
 				row:SetShown(p ~= nil)
 				if p then
 					row:Set({ title = L.Server(p.layer), sub = p.name, value = ago(p.t) })
-					UI.Paint(row.tile.glyph, "SetVertexColor", L.Color(p.layer))
 				end
 			end
 			head:SetShown(#list > 0) past:SetShown(#list > 0)
