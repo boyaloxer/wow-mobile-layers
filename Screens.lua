@@ -33,6 +33,7 @@ local STEP = { who = 1, asking = 1, waiting = 2, invited = 3, joined = 4 }
 local RECENT = 4
 
 app:AddScreen("main", {
+	corner = { glyph = "list", open = "log" },
 	title = "Layers",
 	build = function(body)
 		local scroll = UI.Scroll(body)
@@ -83,7 +84,6 @@ app:AddScreen("main", {
 		local group = scroll:Add(UI.Group(scroll.body), 20)
 		local leave = group:Row({ glyph = "person", title = "Leave the group afterwards", toggle = { get = function() return app.charDB.leave end, set = function(on) app.charDB.leave = on end } })
 		local host = group:Row({ glyph = "share", title = "Help others layer", sub = " ", toggle = { get = function() return app.charDB.host end, set = function(on) L.SetHost(on) end } })
-		group:Row({ glyph = "list", title = "Log", chevron = true, onClick = function() app:Open("log") end })
 		local head = scroll:Heading("Recent layers")
 		local past, rows = scroll:Add(UI.Group(scroll.body), 8), {}
 		for i = 1, RECENT do rows[i] = past:Row({ glyph = "layers", title = " ", sub = " ", value = " " }) end
@@ -101,6 +101,7 @@ app:AddScreen("main", {
 			for _, w in ipairs({ left, count, meter }) do w:SetShown(not off) end
 			card:SetHeight(off and 96 or 164)
 			leave:SetShown(not off) host:SetShown(not off)
+			group:SetShown(not off)
 			group:Layout()
 			local text = doing()
 			status:SetText(text)
