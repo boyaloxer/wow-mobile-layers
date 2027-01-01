@@ -8,7 +8,7 @@ local AT = "Interface\\AddOns\\WoWMobile_Layers\\"
 
 L.app = WoWMobile:RegisterApp({
 	id = "layers", name = "Layers", icon = AT .. "icon", mark = AT .. "mark", marks = true, color = { .4, .455, .184 },
-	version = "0.9", author = "boyaloxer", tablet = true,
+	version = "0.10", author = "boyaloxer", tablet = true,
 	onInit = function(app)
 		local c = app.charDB
 		c.past = c.past or {}

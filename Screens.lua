@@ -68,7 +68,6 @@ app:AddScreen("main", {
 		local head = scroll:Heading("Recent layers")
 		local past, rows = scroll:Add(UI.Group(scroll.body), 8), {}
 		for i = 1, RECENT do rows[i] = past:Row({ glyph = app, title = " ", sub = " ", value = " " }) end
-		scroll:Note("Works with players who use LayerSwap.\nNot made by its author.")
 
 		function L.Redraw(opening) -- opening: the page isn't on the screen yet
 			if not opening and not body:IsVisible() then return end
