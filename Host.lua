@@ -1,18 +1,14 @@
 -- Copyright (C) 2026 boyaloxer
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Giving a swap: when hosting is on, a player of this zone who asks for another layer gets an invite.
--- Off until the player turns it on. Six invites in ten minutes, one a second, nobody twice within a minute, a party of five;
+-- Off until the player turns it on. One invite a second, nobody twice within a minute, a party of five;
 -- only alone or with the guests themselves, and never in a fight, a queue, an instance or a swap of our own.
 local _, L = ...
 local app = L.app
-local MOST, SPAN, AGAIN, OPEN, GAP = 6, 600, 60, 60, 1
+local AGAIN, OPEN, GAP = 60, 60, 1
 local REST, AFTER_MOVE, ANSWER = 2, 20, 10
-local sent, invited, answered = {}, {}, {} -- when; name -> when; name -> when
+local sent, invited, answered = -100, {}, {} -- when; name -> when; name -> when
 
-local function trim()
-	local t = GetTime()
-	while sent[1] and t - sent[1] >= SPAN do table.remove(sent, 1) end
-end
 -- who is in our group, and whether all of them are guests
 local function party()
 	if not L.Group() then return 0, true end
@@ -38,8 +34,6 @@ function L.HostRests()
 	if L.D.calling or L.D.fight then return "Paused while you defend." end
 	local n, guests = party()
 	if not guests then return "Paused while you're in a group." end
-	trim()
-	if #sent >= MOST then return "Resting after six invites." end
 	local open = 0
 	for who, at in pairs(invited) do if GetTime() - at < OPEN and not L.InParty(who) then open = open + 1 end end
 	if 1 + n + open >= 5 then return "Your group is full." end
@@ -65,8 +59,8 @@ function L.OnRequest(sender, q)
 	if not q.ok then return answer("s") end
 	if L.HostRests() then return answer("p") end
 	if q.want then return answer("s") end -- a certain layer: nobody can tell any more which one this is
-	if invited[name] and t - invited[name] < AGAIN or sent[#sent] and t - sent[#sent] < GAP then return answer("s") end
-	sent[#sent + 1], invited[name] = t, t
+	if invited[name] and t - invited[name] < AGAIN or t - sent < GAP then return answer("s") end
+	sent, invited[name] = t, t
 	local invite = C_PartyInfo and C_PartyInfo.InviteUnit or rawget(_G, "InviteUnit")
 	L.Log("invited", name, "who asked for a layer")
 	invite(sender)
@@ -77,4 +71,4 @@ function L.SetHost(on)
 	app.charDB.host = on or nil
 	L.Changed()
 end
-function L.StartHost() sent, invited, answered = {}, {}, {} end
+function L.StartHost() sent, invited, answered = -100, {}, {} end

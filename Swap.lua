@@ -6,6 +6,7 @@
 --   none in a fight or 6 s after it, dead, on a flight path, in an instance, in a queue or in a group; an invite that comes then is declined
 --   ten moves an hour in one zone, as the game allows; no request after that, and an invite is declined
 --   10 s between two requests, nobody twice within 15 minutes, 49 players at most, your own guild last
+--   (LayerSwap's own rules. Within them, who has hosted lately is asked first: most players of a zone have no such addon)
 --   no more requests once an invite is there, or after three hosts on your own layer
 --   out of the host's group soon after the move
 local _, L = ...
@@ -15,6 +16,7 @@ local BURST, MOST, AGAIN, PAUSE = 8, 49, 900, 10
 local HOUR, CAP = 3600, 10
 local REST, SAME_MAX = 6, 3
 local MOVE_WAIT, LEAVE_AFTER = 15, 3.5
+local HOSTS = 7 * 86400 -- who hosts is remembered this long
 local fought, last, hushed, over = -100, -100, {}, nil -- over: the last request, for invites that come after it
 L.lastMove = -100
 
@@ -143,7 +145,8 @@ local function onWho()
 	if not a or a.stage ~= "who" then return end
 	local asked, now, me, guild = app.charDB.asked, time(), L.FullName("player"), L.Try(GetGuildInfo, "player")
 	for n, at in pairs(asked) do if now - at >= AGAIN then asked[n] = nil end end
-	local first, own, all = {}, {}, 0
+	local hosts, first, own, all = app.db.hosts, {}, {}, 0
+	for n, at in pairs(hosts) do if now - at >= HOSTS then hosts[n] = nil end end
 	local rows, unread, else_ = L.Try(C_FriendList.GetNumWhoResults) or 0, 0, nil
 	for i = 1, rows do
 		local p = C_FriendList.GetWhoInfo(i)
@@ -157,9 +160,13 @@ local function onWho()
 			end
 		end
 	end
+	local at = 1
+	for i = 1, #first do
+		if hosts[L.Base(first[i])] then table.insert(first, at, table.remove(first, i)) at = at + 1 end
+	end
 	for _, n in ipairs(own) do first[#first + 1] = n end
 	while #first > MOST do first[#first] = nil end
-	L.Log("the search found", rows, "| unreadable", unread, "| here", all, "| not asked lately", #first, else_ and "| others in " .. else_ or "")
+	L.Log("the search found", rows, "| unreadable", unread, "| here", all, "| not asked lately", #first, "| known hosts", at - 1, else_ and "| others in " .. else_ or "")
 	if #first == 0 then return L.EndAsk(all > 0 and "You've asked everyone here. Try again in a few minutes, or in a busier zone." or "Nobody else was found in this zone.") end
 	a.queue, a.all = first, #first
 	stage("asking")
@@ -208,6 +215,7 @@ function L.OnAnswer(sender, mark, layer, zone)
 	local a = L.ask
 	if not a or not a.told[L.Base(sender)] or a.stage == "joined" then return end
 	L.Log("answer from", L.Base(sender), mark, layer or "", zone or "")
+	if mark == "h" or mark == "p" or mark == "s" then app.db.hosts[L.Base(sender)] = time() end
 	if mark == "same" then
 		a.same = a.same + 1
 	elseif mark == "h" and (not zone or zone == a.zone) then a.hosts = a.hosts + 1 end
@@ -235,6 +243,7 @@ local function onInvite(name, _, _, _, _, otherLayer)
 		return L.Changed()
 	end
 	a.queue, a.host = {}, L.Base(name)
+	app.db.hosts[a.host] = time()
 	stage("invited")
 end
 local function onInviteGone()
@@ -275,6 +284,7 @@ end
 
 function L.StartSwap(app)
 	last, fought, over, L.ask, L.note = -100, -100, nil, nil, nil
+	app.db.hosts = app.db.hosts or {} -- name -> when they last hosted
 	app:RegisterEvent("WHO_LIST_UPDATE", onWho)
 	app:RegisterEvent("PARTY_INVITE_REQUEST", function(...) onInvite(...) L.D.OnInvite(...) end)
 	app:RegisterEvent("PARTY_INVITE_CANCEL", onInviteGone)
