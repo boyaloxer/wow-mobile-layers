@@ -62,7 +62,7 @@ function L.WhyNot()
 end
 
 ---------------------------------------------------------------------------
--- The request. L.ask: { stage = "who", "asking", "waiting", "invited" or "joined", zone, from = the layer we were on, queue, sent, told = { [name] = true } }
+-- The request. L.ask: { stage = "who", "asking", "waiting", "invited" or "joined", zone, queue, sent, told = { [name] = true } }
 ---------------------------------------------------------------------------
 local function say(text, good) L.note, L.noteGood, L.noteAt = text, good, GetTime() end
 local function live()
@@ -119,11 +119,10 @@ function L.Ask()
 		L.Log("pressed, but:", why)
 		return app:Alert({ title = "Not now", text = why }) -- the page says it already: without this the button seems dead
 	end
-	L.LookAround()
 	local zone, name = L.Zone()
 	last = GetTime()
-	L.ask = { zone = zone, name = name, from = L.layer, queue = {}, told = {}, sent = 0, hosts = 0, same = 0, tokens = BURST, results = {} }
-	L.Log("pressed in", name, zone, "| layer", L.layer or "unknown")
+	L.ask = { zone = zone, name = name, queue = {}, told = {}, sent = 0, hosts = 0, same = 0, tokens = BURST, results = {} }
+	L.Log("pressed in", name, zone)
 	say(nil)
 	hush()
 	L.Try(C_FriendList.SetWhoToUi, true)
@@ -169,7 +168,7 @@ end
 local function sendSome(a)
 	a.tokens = math.min(BURST, a.tokens + 1)
 	while a.tokens >= 1 and a.queue[1] do
-		if not app:SendRaw(L.PREFIX, L.Request(a.zone, a.from), "WHISPER", a.queue[1], function(r) r = tostring(r) a.results[r] = (a.results[r] or 0) + 1 end) then break end
+		if not app:SendRaw(L.PREFIX, L.Request(a.zone), "WHISPER", a.queue[1], function(r) r = tostring(r) a.results[r] = (a.results[r] or 0) + 1 end) then break end
 		local n = L.Base(table.remove(a.queue, 1))
 		a.told[n], app.charDB.asked[n] = GetTime(), time()
 		a.sent, a.tokens = a.sent + 1, a.tokens - 1
@@ -209,7 +208,7 @@ function L.OnAnswer(sender, mark, layer, zone)
 	local a = L.ask
 	if not a or not a.told[L.Base(sender)] or a.stage == "joined" then return end
 	L.Log("answer from", L.Base(sender), mark, layer or "", zone or "")
-	if mark == "same" or mark == "s" and L.Same(layer, a.from) then
+	if mark == "same" then
 		a.same = a.same + 1
 	elseif mark == "h" and (not zone or zone == a.zone) then a.hosts = a.hosts + 1 end
 	L.Changed()
@@ -270,12 +269,6 @@ function L.OnMoved()
 	app:Notify({ title = "You're on another layer", text = app.charDB.leave and "You leave the group in a moment." or "Leave the group when you're ready." })
 	if app.charDB.leave then app:After(LEAVE_AFTER, function() if L.Group() then L.LeaveGroup() end end) end
 end
--- Sense.lua believes another layer than before
-function L.OnLayer(was)
-	local a = L.ask
-	if a and a.stage == "joined" and a.from and not L.Same(a.from, L.layer) then return L.OnMoved() end
-	if a and not a.from then a.from = L.layer end
-end
 function L.OnTravel()
 	if L.ask and L.ask.stage ~= "joined" then L.EndAsk("You went somewhere else, so the search stopped.") end
 end
@@ -283,9 +276,9 @@ end
 function L.StartSwap(app)
 	last, fought, over, L.ask, L.note = -100, -100, nil, nil, nil
 	app:RegisterEvent("WHO_LIST_UPDATE", onWho)
-	app:RegisterEvent("PARTY_INVITE_REQUEST", onInvite)
+	app:RegisterEvent("PARTY_INVITE_REQUEST", function(...) onInvite(...) L.D.OnInvite(...) end)
 	app:RegisterEvent("PARTY_INVITE_CANCEL", onInviteGone)
-	app:RegisterEvent("GROUP_ROSTER_UPDATE", function() onGroup() L.Changed() end)
+	app:RegisterEvent("GROUP_ROSTER_UPDATE", function() onGroup() L.D.OnGroup() L.Changed() end)
 	app:RegisterEvent("PLAYER_REGEN_DISABLED", function() fought = GetTime() tick() end)
 	app:RegisterEvent("PLAYER_REGEN_ENABLED", function() fought = GetTime() end)
 	app:Every(1, function() tick() L.Changed() end)

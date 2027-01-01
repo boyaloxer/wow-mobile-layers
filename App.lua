@@ -1,14 +1,15 @@
 -- Copyright (C) 2026 boyaloxer
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Layers: the app itself, and what its other files share.
---   Wire.lua: every message that is spoken with other players' LayerSwap. Sense.lua: which layer you are on. Log.lua: what happened.
+--   Wire.lua: every message that is spoken with other players' LayerSwap. Sense.lua: when the game moves you. Log.lua: what happened.
 --   Swap.lua: asking for a swap. Host.lua: giving one. Screens.lua: what you see.
+--   Defense*.lua: calling for help when your town is attacked, and helping others. It works with LayerSwap on, too.
 local _, L = ...
 local AT = "Interface\\AddOns\\WoWMobile_Layers\\"
 
 L.app = WoWMobile:RegisterApp({
 	id = "layers", name = "Layers", icon = AT .. "icon", mark = AT .. "mark", marks = true, color = { .4, .455, .184 },
-	version = "0.10", author = "boyaloxer", tablet = true,
+	version = "0.11", author = "boyaloxer", tablet = true,
 	onInit = function(app)
 		local c = app.charDB
 		c.past = c.past or {}
@@ -19,9 +20,10 @@ L.app = WoWMobile:RegisterApp({
 		L.StartSense(app)
 		L.StartSwap(app)
 		L.StartHost(app)
+		L.D.Start()
 		if not L.standDown then app:UsePrefix(L.PREFIX, L.Heard) end
 	end,
-	onStop = function() L.StopSwap() end,
+	onStop = function() L.StopSwap() L.D.Stop() end,
 })
 
 function L.Loaded(name)
@@ -89,4 +91,5 @@ end
 
 function L.Changed()
 	if L.Redraw then L.Redraw() end
+	if L.RedrawDefense then L.RedrawDefense() end
 end

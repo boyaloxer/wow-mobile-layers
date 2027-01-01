@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 boyaloxer
 -- SPDX-License-Identifier: GPL-2.0-only
--- Giving a swap: when hosting is on, a player of this zone who asks for another layer than ours gets an invite.
+-- Giving a swap: when hosting is on, a player of this zone who asks for another layer gets an invite.
 -- Off until the player turns it on. Six invites in ten minutes, one a second, nobody twice within a minute, a party of five;
 -- only alone or with the guests themselves, and never in a fight, a queue, an instance or a swap of our own.
 local _, L = ...
@@ -35,7 +35,7 @@ function L.HostRests()
 	if L.ask then return "Paused while you look for a layer." end
 	if GetTime() - L.lastMove < AFTER_MOVE then return "Starts again in a moment." end
 	if not L.Zone() then return "There are no layers here." end
-	if not L.layer then return "Waiting until your layer is known." end
+	if L.D.calling or L.D.fight then return "Paused while you defend." end
 	local n, guests = party()
 	if not guests then return "Paused while you're in a group." end
 	trim()
@@ -60,16 +60,11 @@ function L.OnRequest(sender, q)
 	local function answer(mark)
 		if answered[name] and t - answered[name] < ANSWER then return end
 		answered[name] = t
-		app:SendRaw(L.PREFIX, L.Answer(name, L.layer, zone, mark), "WHISPER", sender)
+		app:SendRaw(L.PREFIX, L.Answer(name, nil, zone, mark), "WHISPER", sender)
 	end
 	if not q.ok then return answer("s") end
 	if L.HostRests() then return answer("p") end
-	local mine = L.Server(L.layer)
-	if q.avoid[mine] or q.want and L.Server(q.want) ~= mine then
-		answer("s")
-		if q.avoid[mine] then app:SendRaw(L.PREFIX, "same", "WHISPER", sender) end
-		return
-	end
+	if q.want then return answer("s") end -- a certain layer: nobody can tell any more which one this is
 	if invited[name] and t - invited[name] < AGAIN or sent[#sent] and t - sent[#sent] < GAP then return answer("s") end
 	sent[#sent + 1], invited[name] = t, t
 	local invite = C_PartyInfo and C_PartyInfo.InviteUnit or rawget(_G, "InviteUnit")
