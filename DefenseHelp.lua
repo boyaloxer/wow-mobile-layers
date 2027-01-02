@@ -50,11 +50,11 @@ function D.OnNo(from, why)
 	L.Changed()
 end
 local function pickOne()
-	local map = D.Here()
+	local map = D.ZoneOf(D.Here())
 	local best, near
 	for who, c in pairs(heard) do
 		if GetTime() - c.at > FRESH then heard[who] = nil
-		elseif (app.charDB.anywhere or c.map == map) and not (asked[who] and GetTime() - asked[who] < AGAIN) and GetTime() - c.first >= ASK_WAIT then
+		elseif (app.charDB.anywhere or D.ZoneOf(c.map) == map) and not (asked[who] and GetTime() - asked[who] < AGAIN) and GetTime() - c.first >= ASK_WAIT then
 			local far = D.Way(c.map, c.x, c.y) or 1e6
 			if not near or far < near then best, near = c, far end
 		end

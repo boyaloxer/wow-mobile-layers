@@ -39,6 +39,18 @@ function D.ZoneName(map)
 	local m = map and D.Try(C_Map.GetMapInfo, map)
 	return m and D.Read(m.name) or "an unknown place"
 end
+-- the zone a map is in: a cave, a mine or a floor has a map of its own, and who stands in it is still where the others are
+function D.ZoneOf(map)
+	local id = map
+	for _ = 1, 8 do
+		local m = id and D.Try(C_Map.GetMapInfo, id)
+		if not m then return map end
+		if m.mapType == 3 then return id end
+		if not m.mapType or m.mapType < 3 then return map end
+		id = m.parentMapID
+	end
+	return map
+end
 -- how far and which way, in yards and as a word; nil on another map
 function D.Way(map, x, y)
 	local m, mx, my = D.Here()
