@@ -183,7 +183,13 @@ local function onWho()
 	for _, n in ipairs(own) do first[#first + 1] = n end
 	while #first > MOST do first[#first] = nil end
 	L.Log("the search found", rows, "| unreadable", unread, "| others", all, "| not asked lately", #first, "| in the open", open, "| known hosts", at - 1, a.levels and "| level " .. a.levels or "")
-	if #first == 0 then return L.EndAsk(all > 0 and a.levels and "You've asked everyone of level " .. a.levels .. " here. Press again for other levels." or crowd[a.zone] and "You've asked these players already. Press again for others." or "You've asked everyone here. Try again in a few minutes, or in a busier zone." or a.levels and "Nobody else of level " .. a.levels .. " is here. Press again for other levels." or "Nobody else was found in this zone.") end
+	if #first == 0 then
+		local where, text = a.levels and " of level " .. a.levels or "", nil
+		if all == 0 then text = a.levels and "Nobody else" .. where .. " is here. Press again for other levels." or "Nobody else was found in this zone."
+		elseif crowd[a.zone] then text = "You've asked these players" .. where .. " already. Press again for others."
+		else text = "You've asked everyone here. Try again in a few minutes, or in a busier zone." end
+		return L.EndAsk(text)
+	end
 	a.queue, a.all = first, #first
 	stage("asking")
 end
