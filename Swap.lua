@@ -16,6 +16,8 @@ local BURST, MOST, AGAIN, PAUSE = 8, 49, 900, 10
 local HOUR, CAP = 3600, 10
 local REST, SAME_MAX = 6, 3
 local MOVE_WAIT, LEAVE_AFTER = 15, 3.5
+local FULL, WIDE = 50, 900 -- the game names 50 players at most. In a zone with more, the next searches go by level, for so long
+local LEVELS = { "60", "50-59", "40-49", "30-39", "1-29" }
 local HOSTS = 7 * 86400 -- who hosts is remembered this long
 local fought, last, hushed, over = -100, -100, {}, nil -- over: the last request, for invites that come after it
 L.lastMove = -100
@@ -113,6 +115,16 @@ function L.EndAsk(text, good, open) -- open: an invite that still comes is welco
 end
 function L.StopSwap() unhush() L.ask = nil end
 
+-- "", or " 50-59": in a crowded zone each press looks at other levels, so it finds players the one before didn't
+local crowd = {} -- zone -> { at = when it was full, next }
+local function levels(a)
+	local c = crowd[a.zone]
+	if not c or GetTime() - c.at > WIDE then crowd[a.zone] = nil return "" end
+	c.next = c.next % #LEVELS + 1
+	a.levels = LEVELS[c.next]
+	return " " .. a.levels
+end
+
 -- Call it from a click: the game only searches players for one
 function L.Ask()
 	if L.ask then return end
@@ -129,7 +141,7 @@ function L.Ask()
 	hush()
 	L.Try(C_FriendList.SetWhoToUi, true)
 	local origin = Enum.SocialWhoOrigin and Enum.SocialWhoOrigin.Social or 1
-	local ok = pcall(C_FriendList.SendWho, (rawget(_G, "WHO_TAG_ZONE") or "z-") .. '"' .. name .. '"', origin)
+	local ok = pcall(C_FriendList.SendWho, (rawget(_G, "WHO_TAG_ZONE") or "z-") .. '"' .. name .. '"' .. levels(L.ask), origin)
 	if not ok then L.Log("the game refused the search") unhush() return L.EndAsk("The game didn't let us look for players. Try again in a moment.") end
 	if L.unhush then L.unhush:Cancel() end
 	L.unhush = app:After(30, unhush) -- a late answer would open that window too
@@ -145,29 +157,33 @@ local function onWho()
 	if not a or a.stage ~= "who" then return end
 	local asked, now, me, guild = app.charDB.asked, time(), L.FullName("player"), L.Try(GetGuildInfo, "player")
 	for n, at in pairs(asked) do if now - at >= AGAIN then asked[n] = nil end end
-	local hosts, first, own, all = app.db.hosts, {}, {}, 0
+	local hosts, first, parts, own, all = app.db.hosts, {}, {}, {}, 0
 	for n, at in pairs(hosts) do if now - at >= HOSTS then hosts[n] = nil end end
-	local rows, unread, else_ = L.Try(C_FriendList.GetNumWhoResults) or 0, 0, nil
+	local rows, unread = L.Try(C_FriendList.GetNumWhoResults) or 0, 0
+	if rows >= FULL and not a.levels then crowd[a.zone] = { at = GetTime(), next = 0 } end
 	for i = 1, rows do
 		local p = C_FriendList.GetWhoInfo(i)
 		local n = p and L.Read(p.fullName)
-		if not n then unread = unread + 1 elseif L.Read(p.area) ~= a.name then else_ = L.Read(p.area) or "a hidden place" end
-		if n and L.Read(p.area) == a.name and L.Base(n) ~= me then
+		if not n then unread = unread + 1 end
+		-- everyone here is in the zone: that is what was searched for. Most are named with a part of it, as "Woodpaw Hills" in Feralas
+		if n and L.Base(n) ~= me then
 			all = all + 1
 			if not asked[L.Base(n)] then
-				local to = guild and L.Read(p.fullGuildName) == guild and own or first
+				local to = guild and L.Read(p.fullGuildName) == guild and own or L.Read(p.area) == a.name and first or parts
 				table.insert(to, math.random(#to + 1), n)
 			end
 		end
 	end
+	local open = #first
+	for _, n in ipairs(parts) do first[#first + 1] = n end
 	local at = 1
 	for i = 1, #first do
 		if hosts[L.Base(first[i])] then table.insert(first, at, table.remove(first, i)) at = at + 1 end
 	end
 	for _, n in ipairs(own) do first[#first + 1] = n end
 	while #first > MOST do first[#first] = nil end
-	L.Log("the search found", rows, "| unreadable", unread, "| here", all, "| not asked lately", #first, "| known hosts", at - 1, else_ and "| others in " .. else_ or "")
-	if #first == 0 then return L.EndAsk(all > 0 and "You've asked everyone here. Try again in a few minutes, or in a busier zone." or "Nobody else was found in this zone.") end
+	L.Log("the search found", rows, "| unreadable", unread, "| others", all, "| not asked lately", #first, "| in the open", open, "| known hosts", at - 1, a.levels and "| level " .. a.levels or "")
+	if #first == 0 then return L.EndAsk(all > 0 and a.levels and "You've asked everyone of level " .. a.levels .. " here. Press again for other levels." or crowd[a.zone] and "You've asked these players already. Press again for others." or "You've asked everyone here. Try again in a few minutes, or in a busier zone." or a.levels and "Nobody else of level " .. a.levels .. " is here. Press again for other levels." or "Nobody else was found in this zone.") end
 	a.queue, a.all = first, #first
 	stage("asking")
 end

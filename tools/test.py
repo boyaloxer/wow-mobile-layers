@@ -67,19 +67,19 @@ check(s, "a name with a hyphen, and a realm behind it", "L.Base('Jean-Luc Picard
 s = new(open_=False); s.do("P.Phone.OpenApp('layers')"); check(s, "the page is filled in the moment it opens", "SIM.find('None yet')")
 
 # a whole swap
-s = new(); s.do("see(5123,1) folk(3) folk(2,nil,'Oak','Own') folk(1,'Westfall',nil,'Far') X.who[#X.who+1]={fullName='Jaina',area='Elwynn Forest'} SIM.go(1) SIM.press('Layer') SIM.go(.2)")
+s = new(); s.do("see(5123,1) folk(3) folk(2,nil,'Oak','Own') folk(1,'Goldshire',nil,'Far') X.who[#X.who+1]={fullName='Jaina',area='Elwynn Forest'} SIM.go(1) SIM.press('Layer') SIM.go(.2)")
 check(s, "the button looks for players in this zone", "X.asks==1 and X.query=='z-\"Elwynn Forest\"' and L.ask.stage=='who' and SIM.find('Cancel')"); s.do("SIM.go(2.5)")
 check(s, "the game's own window stays shut, and works again after", "not X.popped and not LFGWhoListFrame:IsVisible() and FriendsFrame:IsEventRegistered('WHO_LIST_UPDATE') and LFGWhoListFrame:IsEventRegistered('WHO_LIST_UPDATE') and X.toui==false")
 z = new(); z.do("LFGWhoListFrame:Show() see(5123,1) folk(3) SIM.go(1) L.Ask() SIM.go(2)"); check(z, "a list the player has open stays open and up to date", "X.popped and LFGWhoListFrame:IsVisible() and X.toui==true and L.ask.stage=='waiting'")
-check(s, "everybody of the zone gets one request, in the words LayerSwap knows", "#whispers()==5 and whispers()[1][2]=='inv layer <LS 1429 r3>' and whispers()[1][3]=='WHISPER'")
-check(s, "your guild comes last, and you aren't asked yourself", "whispers()[4][4]:find('^Own') and whispers()[5][4]:find('^Own') and L.ask.stage=='waiting'"); shot(s, "2-waiting")
+check(s, "everybody of the zone gets one request, in the words LayerSwap knows", "#whispers()==6 and whispers()[1][2]=='inv layer <LS 1429 r3>' and whispers()[1][3]=='WHISPER'")
+check(s, "your guild comes last, and you aren't asked yourself", "whispers()[4][4]:find('^Far') and whispers()[5][4]:find('^Own') and whispers()[6][4]:find('^Own') and L.ask.stage=='waiting'"); shot(s, "2-waiting")
 check(s, "the game's complaint about somebody who left isn't shown", "X.filter(nil,nil,\"No player named 'Ana Bell1' is currently playing.\")==true and X.filter(nil,nil,\"No player named 'Zed' is currently playing.\")==false")
 s.do("hear('heard Jaina|6000-77|1429|h','Ana Bell2-Realm') invite('Stranger')"); check(s, "somebody else's invite is left alone", "X.declined==0 and L.ask.stage=='waiting' and L.ask.hosts==1")
 s.do("invite('Ana Bell2',true) SIM.go(.3)"); check(s, "a host's invite is the player's to accept", "X.declined==0 and L.ask.stage=='invited' and SIM.find('Ana Bell2 invites you. Press Accept in the game\\'s window.')"); shot(s, "3-invited")
 s.do("join('Ana Bell2') SIM.go(1)"); check(s, "in the group it waits for the move", "L.ask.stage=='joined' and X.left==0"); s.do("SIM.fire('SHARD_TRANSFER') SIM.go(1)")
 check(s, "moved: it says so, and it counts", "L.ask==nil and L.noteGood and L.SwapsLeft()==9 and X.left==0"); shot(s, "4-swapped"); s.do("SIM.go(3)"); check(s, "then it leaves the group", "X.left==1")
 s.do("invite('Ana Bell3',true)"); check(s, "a late invite is declined after the move", "X.declined==1 and X.hid=='PARTY_INVITE'")
-s.do("SIM.go(15) L.Ask() SIM.go(2)"); check(s, "nobody is asked twice within 15 minutes", "#whispers()==5 and L.note:find('asked everyone')"); s.do("X.wall=X.wall+901 SIM.go(11) L.Ask() SIM.go(2.5)"); check(s, "after that they are", "#whispers()==10")
+s.do("SIM.go(15) L.Ask() SIM.go(2)"); check(s, "nobody is asked twice within 15 minutes", "#whispers()==6 and L.note:find('asked everyone')"); s.do("X.wall=X.wall+901 SIM.go(11) L.Ask() SIM.go(2.5)"); check(s, "after that they are", "#whispers()==12")
 
 # the promises
 def refused(what, set_, unset=""):
@@ -97,11 +97,14 @@ s = new(); s.do("see(5123,1) folk(2) SIM.go(1) L.Ask() SIM.go(14)"); check(s, "n
 s = new(); s.do("see(5123,1) folk(2) SIM.go(1) L.Ask() SIM.go(3) SIM.press('Cancel') invite('Ana Bell1',true)"); check(s, "cancelled: an invite is declined", "L.ask==nil and X.declined==1"); s.do("L.Ask()"); check(s, "ten seconds between two requests", "X.asks==1 and L.ask==nil")
 s = new(); s.do("see(5123,1) folk(2) SIM.go(1) L.Ask() SIM.go(3) join('Friend')  SIM.go(20) SIM.fire('SHARD_TRANSFER') SIM.go(5)"); check(s, "a friend's group is never left", "L.ask==nil and X.left==0")
 s = new(); s.do("A.charDB.leave=false see(5123,1) folk(2) SIM.go(1) L.Ask() SIM.go(3) invite('Ana Bell1',true) join('Ana Bell1') SIM.fire('SHARD_TRANSFER') SIM.go(6)"); check(s, "staying in the group is a choice", "L.ask==nil and L.noteGood and L.SwapsLeft()==9 and X.left==0")
+s = new(); s.do("SIM.go(1) folk(4) folk(46,'Goldshire',nil,'Far') L.Ask() SIM.go(55)"); check(s, "most of a zone stands in a part of it: they are asked too", "#whispers()==49 and X.query=='z-\"Elwynn Forest\"'")
+s.do("SIM.go(12) X.who={} folk(3,'Goldshire',nil,'New') L.Ask() SIM.go(1)"); check(s, "the game names 50 at most, so the next press looks at one level", "X.query=='z-\"Elwynn Forest\" 60' and L.ask"); s.do("SIM.go(3)"); check(s, "and asks those", "#whispers()==52"); s.do("SIM.go(15) X.who={} L.Ask() SIM.go(2)"); check(s, "then at others", "X.query=='z-\"Elwynn Forest\" 50-59' and L.note:find('Press again for other levels')")
+s.do("SIM.go(900) X.who={} folk(2,'Goldshire',nil,'Late') L.Ask() SIM.go(2)"); check(s, "later at everybody again", "X.query=='z-\"Elwynn Forest\"'")
 s = new(); s.do("X.deaf=true see(5123,1) SIM.go(1) L.Ask() SIM.go(7)"); check(s, "the game doesn't answer", "L.ask==nil and L.note:find('answer')"); s.do("SIM.go(30)"); check(s, "its window works again", "FriendsFrame:IsEventRegistered('WHO_LIST_UPDATE')")
 
 # the log
-s = new(); s.do("see(5123,1) folk(3) folk(1,'Westfall',nil,'Far') X.who[#X.who+1]={} SIM.go(1) local f=C_ChatInfo.SendAddonMessage C_ChatInfo.SendAddonMessage=function(...) f(...) return select(4,...)=='Ana Bell2' and 9 or 0 end L.Ask() SIM.go(3) hear('heard Jaina|6000-77|1429|h','Ana Bell1') SIM.go(12) all=table.concat(A.db.log,'\\n')")
-check(s, "the log tells the whole story", "all:find('started: Layers 0.12',1,true) and all:find('pressed in Elwynn Forest 1429',1,true) and all:find('the search found 5 | unreadable 1 | here 3 | not asked lately 3 | known hosts 0 | others in Westfall',1,true) and all:find('answer from Ana Bell1 h 6000-77 1429',1,true) and all:find(\"asked 3 | game's results 0: 2, 9: 1 | can help 1\",1,true)")
+s = new(); s.do("see(5123,1) folk(3) folk(1,'Goldshire',nil,'Far') X.who[#X.who+1]={} SIM.go(1) local f=C_ChatInfo.SendAddonMessage C_ChatInfo.SendAddonMessage=function(...) f(...) return select(4,...)=='Ana Bell2' and 9 or 0 end L.Ask() SIM.go(3) hear('heard Jaina|6000-77|1429|h','Ana Bell1') SIM.go(12) all=table.concat(A.db.log,'\\n')")
+check(s, "the log tells the whole story", "all:find('started: Layers 0.13',1,true) and all:find('pressed in Elwynn Forest 1429',1,true) and all:find('the search found 5 | unreadable 1 | others 4 | not asked lately 4 | in the open 3 | known hosts 0',1,true) and all:find('answer from Ana Bell1 h 6000-77 1429',1,true) and all:find(\"asked 4 | game's results 0: 3, 9: 1 | can help 1\",1,true)")
 s.do("SIM.click(A.screens.main.corner) SIM.go(1)"); check(s, "and has a page", "SIM.find(\"What Layers did, newest first. It's kept on this computer, and saved when you type /reload or log out.\")"); shot(s, "7-log")
 s.do("for i=1,5 do L.Log('again') end for i=1,400 do L.Log('line',i) end"); check(s, "it doesn't grow without end", "#A.db.log==300"); s.do("for i=1,5 do L.Log('again') end"); check(s, "and counts what repeats", "A.db.log[300]:find('again %(x5%)$')")
 s.do("SIM.fire('ADDON_ACTION_BLOCKED','WoWMobile_Layers','SendWho()')"); check(s, "what the game blocks is in it", "A.db.log[300]:find('blocked WoWMobile_Layers SendWho',1,true)")
